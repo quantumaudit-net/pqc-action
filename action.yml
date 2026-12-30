@@ -1,0 +1,99 @@
+name: "QuantumAudit PQC Readiness & CBOM Gate"
+description: "Audit live TLS/SSH endpoints and source code/IaC for Post-Quantum Cryptography (NIST FIPS 203-206, CNSA 2.0, EU BSI/ANSSI, PCI-DSS 4.0, HIPAA), export ML-DSA-87 signed CycloneDX 1.6 CBOM & SARIF 2.1.0, and optionally sync to QuantumAudit Cloud."
+author: "QuantumAudit"
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  repo:
+    description: "Local directory path to scan (default: current workspace '.')"
+    required: false
+    default: "."
+  domains:
+    description: "Optional comma/space-separated live TLS domains (e.g. api.example.com,mail.example.com:587)"
+    required: false
+    default: ""
+  ssh:
+    description: "Optional comma/space-separated live SSH targets (e.g. bastion.example.com:22)"
+    required: false
+    default: ""
+  profile:
+    description: "Compliance policy profile: NIST_FIPS, CNSA_2_0, EU_BSI_ANSSI, PCI_DSS_4_0, or HIPAA_HNDL"
+    required: false
+    default: "NIST_FIPS"
+  policy:
+    description: "Optional path to custom Policy-as-Code JSON override file"
+    required: false
+    default: ""
+  cbom-out:
+    description: "Output path for ML-DSA-87 signed CycloneDX 1.6 CBOM JSON"
+    required: false
+    default: "quantumaudit-cbom.cdx.json"
+  sarif-out:
+    description: "Output path for SARIF 2.1.0 (for github/codeql-action/upload-sarif)"
+    required: false
+    default: "quantumaudit.sarif"
+  fail-under-score:
+    description: "Fail workflow (exit 2) if PQC score is below threshold (0-100)"
+    required: false
+    default: ""
+  fail-under-grade:
+    description: "Fail workflow (exit 2) if PQC grade is below threshold (e.g. B, A-, A, A+)"
+    required: false
+    default: ""
+  upload-url:
+    description: "Optional QuantumAudit server URL (e.g. https://quantumaudit.net) to sync scan to dashboard"
+    required: false
+    default: ""
+  api-key:
+    description: "Optional QuantumAudit Bearer API key (qa_live_...) when upload-url is set"
+    required: false
+    default: ""
+
+outputs:
+  score:
+    description: "Computed 0-100 Post-Quantum Readiness Score"
+    value: ${{ steps.pqc.outputs.score }}
+  grade:
+    description: "Computed A+-F Post-Quantum Readiness Grade"
+    value: ${{ steps.pqc.outputs.grade }}
+  rulepack_version:
+    description: "Policy-as-Code rulepack version applied"
+    value: ${{ steps.pqc.outputs.rulepack_version }}
+  share_url:
+    description: "30-day read-only buyer report link (when upload-url + api-key are configured)"
+    value: ${{ steps.pqc.outputs.share_url }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run QuantumAudit PQC & CBOM Gate
+      id: pqc
+      shell: bash
+      env:
+        QUANTUMAUDIT_API_KEY: ${{ inputs.api-key }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_DOMAINS: ${{ inputs.domains }}
+        INPUT_SSH: ${{ inputs.ssh }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_CBOM_OUT: ${{ inputs.cbom-out }}
+        INPUT_SARIF_OUT: ${{ inputs.sarif-out }}
+        INPUT_FAIL_UNDER_SCORE: ${{ inputs.fail-under-score }}
+        INPUT_FAIL_UNDER_GRADE: ${{ inputs.fail-under-grade }}
+        INPUT_UPLOAD_URL: ${{ inputs.upload-url }}
+        QA_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        ARGS=(--profile "${INPUT_PROFILE}")
+        if [ -n "${INPUT_REPO}" ]; then ARGS+=(--repo "${INPUT_REPO}"); fi
+        if [ -n "${INPUT_DOMAINS}" ]; then ARGS+=(--domains "${INPUT_DOMAINS}"); fi
+        if [ -n "${INPUT_SSH}" ]; then ARGS+=(--ssh "${INPUT_SSH}"); fi
+        if [ -n "${INPUT_POLICY}" ]; then ARGS+=(--policy "${INPUT_POLICY}"); fi
+        if [ -n "${INPUT_CBOM_OUT}" ]; then ARGS+=(--cbom "${INPUT_CBOM_OUT}"); fi
+        if [ -n "${INPUT_SARIF_OUT}" ]; then ARGS+=(--sarif "${INPUT_SARIF_OUT}"); fi
+        if [ -n "${INPUT_FAIL_UNDER_SCORE}" ]; then ARGS+=(--fail-under-score "${INPUT_FAIL_UNDER_SCORE}"); fi
+        if [ -n "${INPUT_FAIL_UNDER_GRADE}" ]; then ARGS+=(--fail-under-grade "${INPUT_FAIL_UNDER_GRADE}"); fi
+        if [ -n "${INPUT_UPLOAD_URL}" ]; then ARGS+=(--upload-url "${INPUT_UPLOAD_URL}"); fi
+        python3 "${QA_ACTION_PATH}/cli.py" "${ARGS[@]}"

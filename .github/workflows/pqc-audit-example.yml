@@ -1,0 +1,50 @@
+# Example GitHub Actions Workflow using QuantumAudit PQC Readiness & CBOM Gate
+name: Post-Quantum Cryptography (PQC) Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # Weekly Monday morning PQC drift check
+
+permissions:
+  contents: read
+  security-events: write # Required for uploading SARIF to GitHub Code Scanning
+
+jobs:
+  pqc-audit:
+    # Note: Use python:3.13-slim-trixie (OpenSSL 3.5+) when probing live --domains for ML-KEM or signing ML-DSA-87 CBOMs!
+    runs-on: ubuntu-latest
+    container:
+      image: python:3.13-slim-trixie
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run QuantumAudit PQC & CBOM Scanner
+        id: quantumaudit
+        uses: ./ # Or your published repo: quantumaudit-net/pqc-action@v1
+        with:
+          repo: "."
+          domains: "api.example.com"
+          profile: "NIST_FIPS" # NIST_FIPS | CNSA_2_0 | EU_BSI_ANSSI | PCI_DSS_4_0 | HIPAA_HNDL
+          cbom-out: "quantumaudit-cbom.cdx.json"
+          sarif-out: "quantumaudit.sarif"
+          fail-under-grade: "B"
+          # Optional: sync CI audit to your QuantumAudit dashboard & generate a 30-day Share Link
+          # upload-url: "https://quantumaudit.net"
+          # api-key: ${{ secrets.QUANTUMAUDIT_API_KEY }}
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: quantumaudit.sarif
+
+      - name: Archive ML-DSA-87 Signed CBOM Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quantumaudit-cbom
+          path: quantumaudit-cbom.cdx.json

@@ -1,0 +1,134 @@
+{
+  "schema": "quantumaudit.policy-rulepack/v1",
+  "version": "v2026.12",
+  "effective_date": "2026-12-01",
+  "standards_baseline": [
+    "NIST FIPS 203 (ML-KEM)",
+    "NIST FIPS 204 (ML-DSA)",
+    "NIST FIPS 205 (SLH-DSA)",
+    "NIST FIPS 206 (FN-DSA)",
+    "NIST IR 8547 / OMB M-26-15",
+    "NSA CNSA 2.0 (Jan 1, 2027 New Acquisitions)",
+    "IETF RFC 10024 (TLS 1.3 PQ/T Hybrid Groups)",
+    "EU BSI TR-02102 & ANSSI PQC Hybrid Guidance",
+    "PCI-DSS v4.0.1 Strong Cryptography",
+    "HIPAA Security Rule Long-Term PHI Confidentiality"
+  ],
+  "profiles": {
+    "NIST_FIPS": {
+      "key": "NIST_FIPS",
+      "label": "NIST FIPS 203-206 Standard",
+      "description": "Balanced commercial PQC baseline (NIST Level 3+ hybrid ML-KEM-768 / ML-DSA-65, AES-256/128, SHA-256+).",
+      "require_level_5": false,
+      "require_hybrid_kex": false,
+      "disallow_tls12_fallback": false,
+      "hndl_score_cap": 69.0,
+      "weights": {
+        "KEY_EXCHANGE": 0.45,
+        "SIGNATURE": 0.25,
+        "SYMMETRIC_HASH": 0.20,
+        "PROTOCOL_HYGIENE": 0.10
+      },
+      "algo_severity_overrides": {},
+      "rule_severity_overrides": {}
+    },
+    "CNSA_2_0": {
+      "key": "CNSA_2_0",
+      "label": "NSA CNSA 2.0 Strict (Level 5 · Jan 2027)",
+      "description": "High-assurance national security profile (requires Level 5 ML-KEM-1024, ML-DSA-87, AES-256, SHA-384/512).",
+      "require_level_5": true,
+      "require_hybrid_kex": false,
+      "disallow_tls12_fallback": true,
+      "hndl_score_cap": 65.0,
+      "weights": {
+        "KEY_EXCHANGE": 0.45,
+        "SIGNATURE": 0.25,
+        "SYMMETRIC_HASH": 0.20,
+        "PROTOCOL_HYGIENE": 0.10
+      },
+      "algo_severity_overrides": {
+        "AES-128-GCM": {"severity": "HIGH", "note": "Elevated under CNSA 2.0 Strict (mandates AES-256)."},
+        "AES-128": {"severity": "HIGH", "note": "Elevated under CNSA 2.0 Strict (mandates AES-256)."},
+        "AES-128-CBC": {"severity": "HIGH", "note": "Elevated under CNSA 2.0 Strict (mandates AES-256-GCM)."},
+        "CHACHA20-POLY1305": {"severity": "HIGH", "note": "Elevated under CNSA 2.0 Strict (mandates AES-256-GCM; ChaCha20-Poly1305 is not CNSA 2.0 approved)."},
+        "SHA-256": {"severity": "HIGH", "note": "Elevated under CNSA 2.0 Strict (mandates SHA-384/SHA-512)."},
+        "SHA256": {"severity": "HIGH", "note": "Elevated under CNSA 2.0 Strict (mandates SHA-384/SHA-512)."},
+        "X25519MLKEM768": {"severity": "MEDIUM", "note": "NIST Level 3 PQC active; CNSA 2.0 Strict requires Level 5 (SecP384r1MLKEM1024 / ML-KEM-1024)."},
+        "SECP256R1MLKEM768": {"severity": "MEDIUM", "note": "NIST Level 3 PQC active; CNSA 2.0 Strict requires Level 5 (SecP384r1MLKEM1024 / ML-KEM-1024)."},
+        "ML-KEM-768": {"severity": "MEDIUM", "note": "NIST Level 3 PQC active; CNSA 2.0 Strict requires Level 5 (ML-KEM-1024)."},
+        "ML-KEM-512": {"severity": "HIGH", "note": "NIST Level 1 ML-KEM-512 does not meet CNSA 2.0 Strict (requires ML-KEM-1024)."},
+        "ML-DSA-65": {"severity": "MEDIUM", "note": "NIST Level 3 PQC active; CNSA 2.0 Strict requires Level 5 (ML-DSA-87)."},
+        "ML-DSA-44": {"severity": "HIGH", "note": "NIST Level 2 ML-DSA-44 does not meet CNSA 2.0 Strict (requires ML-DSA-87)."}
+      },
+      "rule_severity_overrides": {
+        "TLS-12-FALLBACK": {"severity": "MEDIUM", "note": "CNSA 2.0 recommends disabling legacy classical-only TLS 1.2 fallback."}
+      }
+    },
+    "EU_BSI_ANSSI": {
+      "key": "EU_BSI_ANSSI",
+      "label": "EU BSI / ANSSI Hybrid-Mandatory",
+      "description": "European cryptographic transition profile mandating PQ/Traditional hybrid key exchange (X25519MLKEM768 / SecP256r1MLKEM768 / SecP384r1MLKEM1024) and penalizing pure standalone PQC without classical fallback.",
+      "require_level_5": false,
+      "require_hybrid_kex": true,
+      "disallow_tls12_fallback": false,
+      "hndl_score_cap": 68.0,
+      "weights": {
+        "KEY_EXCHANGE": 0.45,
+        "SIGNATURE": 0.25,
+        "SYMMETRIC_HASH": 0.20,
+        "PROTOCOL_HYGIENE": 0.10
+      },
+      "algo_severity_overrides": {
+        "ML-KEM-768": {"severity": "MEDIUM", "note": "EU BSI/ANSSI mandates PQ/T Hybrid KEX (use X25519MLKEM768 or SecP256r1MLKEM768 instead of standalone ML-KEM)."},
+        "ML-KEM-1024": {"severity": "MEDIUM", "note": "EU BSI/ANSSI mandates PQ/T Hybrid KEX (use SecP384r1MLKEM1024 instead of standalone ML-KEM)."},
+        "AES-128-GCM": {"severity": "MEDIUM", "note": "EU BSI TR-02102 recommends AES-256 for post-quantum Grover resilience."}
+      },
+      "rule_severity_overrides": {}
+    },
+    "PCI_DSS_4_0": {
+      "key": "PCI_DSS_4_0",
+      "label": "PCI-DSS 4.0 + PQC Readiness",
+      "description": "Payment card industry strong-cryptography profile enforcing strict TLS 1.3 hygiene, zero legacy cipher/hash usage, and PQC transition planning.",
+      "require_level_5": false,
+      "require_hybrid_kex": false,
+      "disallow_tls12_fallback": true,
+      "hndl_score_cap": 69.0,
+      "weights": {
+        "KEY_EXCHANGE": 0.35,
+        "SIGNATURE": 0.25,
+        "SYMMETRIC_HASH": 0.25,
+        "PROTOCOL_HYGIENE": 0.15
+      },
+      "algo_severity_overrides": {
+        "AES-128-CBC": {"severity": "HIGH", "note": "Elevated under PCI-DSS 4.0 (prefer authenticated TLS 1.3 AEAD AES-256-GCM)."},
+        "AES-128-GCM": {"severity": "LOW", "note": "PCI-DSS 4.0 accepts AES-128-GCM today; AES-256-GCM recommended for PQC roadmap."}
+      },
+      "rule_severity_overrides": {
+        "TLS-12-FALLBACK": {"severity": "HIGH", "note": "Elevated under PCI-DSS 4.0 strict profile — disable legacy TLS 1.2 fallback on payment endpoints where clients support TLS 1.3."}
+      }
+    },
+    "HIPAA_HNDL": {
+      "key": "HIPAA_HNDL",
+      "label": "HIPAA Long-Lived PHI (HNDL Strict)",
+      "description": "Healthcare & regulated life-sciences profile prioritizing Harvest-Now-Decrypt-Later (55% KEX weight) and 256-bit symmetric protection for multi-decade patient record confidentiality.",
+      "require_level_5": false,
+      "require_hybrid_kex": false,
+      "disallow_tls12_fallback": true,
+      "hndl_score_cap": 64.0,
+      "weights": {
+        "KEY_EXCHANGE": 0.55,
+        "SIGNATURE": 0.20,
+        "SYMMETRIC_HASH": 0.18,
+        "PROTOCOL_HYGIENE": 0.07
+      },
+      "algo_severity_overrides": {
+        "AES-128-GCM": {"severity": "HIGH", "note": "Elevated under HIPAA HNDL Strict — mandate AES-256 for multi-decade electronic PHI confidentiality."},
+        "AES-128": {"severity": "HIGH", "note": "Elevated under HIPAA HNDL Strict — mandate AES-256 for multi-decade electronic PHI confidentiality."},
+        "AES-128-CBC": {"severity": "HIGH", "note": "Elevated under HIPAA HNDL Strict — mandate AES-256-GCM for electronic PHI."}
+      },
+      "rule_severity_overrides": {
+        "TLS-12-FALLBACK": {"severity": "MEDIUM", "note": "HIPAA HNDL Strict recommends enforcing TLS 1.3 with hybrid ML-KEM to stop passive PHI traffic harvesting."}
+      }
+    }
+  }
+}

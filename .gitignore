@@ -1,0 +1,7 @@
+.qa_keys/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+*.cdx.json
+*.sarif

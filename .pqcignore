@@ -1,0 +1,14 @@
+# QuantumAudit .pqcignore
+# Excludes ONLY scanner rule-definition tables, report/marketing prose modules, and intentional
+# vulnerable unit-test fixtures (none of which execute runtime auth/signing cryptography).
+# ALL QuantumAudit runtime services (server.py, billing_auth.py, pqc_security.py,
+# database.py, run.py, Dockerfile, nginx-pqc.conf) are scanned with ZERO exclusions.
+crypto_rules.py
+repo_scanner.py
+tls_prober.py
+exporters.py
+seo.py
+standards_monitor.py
+build_customer_deck.py
+verify_launch.py
+tests/*
