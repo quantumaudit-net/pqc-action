@@ -1,5 +1,5 @@
 name: "QuantumAudit PQC Readiness & CBOM Gate"
-description: "Audit live TLS/SSH endpoints and source code/IaC for Post-Quantum Cryptography (NIST FIPS 203-206, CNSA 2.0, EU BSI/ANSSI, PCI-DSS 4.0, HIPAA), export ML-DSA-87 signed CycloneDX 1.6 CBOM & SARIF 2.1.0, and optionally sync to QuantumAudit Cloud."
+description: "Scan code, TLS & SSH for Post-Quantum (NIST/CNSA 2.0) readiness and export ML-DSA-87 signed CycloneDX 1.6 CBOM & SARIF."
 author: "QuantumAudit"
 branding:
   icon: "shield"
